@@ -1,4 +1,4 @@
-[index.html](https://github.com/user-attachments/files/36344553/index.html)
+
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
