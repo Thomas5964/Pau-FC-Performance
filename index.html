@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Suivi des équipes U14, U15, U16 et U18</title>
 <meta name="theme-color" content="#0E2440">
-<meta name="claude:search" content="Site de suivi pour un club de football de jeunes : accueil avec les prochains matchs des U14, U15, U16 et U18, et un onglet par équipe avec codage, statistiques, suivi des joueurs, effectif, matchs enregistrés, calendrier et classement. Les données se saisissent dans la page. Aux couleurs du Pau FC : bleu marine et jaune.">
+<meta name="claude:search" content="Site de suivi pour un club de football de jeunes : accueil avec les prochains matchs des U14, U15, U16 et U18, et un onglet par équipe avec codage, statistiques, suivi des joueurs, effectif, matchs enregistrés, calendrier mensuel avec liens vers la FFF, et classement. Les données se saisissent dans la page. Aux couleurs du Pau FC : bleu marine et jaune.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
 <style>
 :root{--bg:#F3F5F9;--sf:#fff;--tx:#14213D;--mu:#5B6B82;--bd:#D5DDE8;--ac:#0B2A4A;--ac2:#F2C200;--on:#fff;--ok:#2E8B57;--ko:#D64545;--sh:0 1px 2px rgba(11,42,74,.06),0 6px 20px rgba(11,42,74,.08);
@@ -30,6 +29,17 @@ h2{font-size:28px;margin:0 0 12px;text-transform:uppercase;font-weight:800}h3{fo
 textarea{width:100%;font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;min-height:68px;margin-top:8px;resize:vertical}
 .st button{background:none;border:0;font-size:26px;line-height:1;color:var(--bd);cursor:pointer;padding:2px}
 .st button.on{color:var(--ac2)}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--sf);border-radius:14px;box-shadow:var(--sh);overflow:hidden}
+.dh{padding:8px 4px;text-align:center;color:var(--mu);font-size:13px;border-bottom:1px solid var(--bd)}
+.dc{min-height:92px;padding:4px;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);min-width:0}
+.dc:nth-child(7n){border-right:0}
+.dc.out{background:color-mix(in srgb,var(--bd) 30%,transparent)}
+.dn{font-size:13px;color:var(--mu);display:inline-block}
+.dn.td{background:var(--ac2);color:#14213D;border-radius:999px;padding:0 7px;font-weight:700}
+.ev{display:block;margin-top:3px;font-size:12px;line-height:1.3;padding:2px 5px;border-radius:5px;background:var(--ac);color:var(--on);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-decoration:none}
+.ev.ew{background:var(--ok);color:#fff}.ev.el{background:var(--ko);color:#fff}.ev.en{background:var(--mu);color:var(--bg)}
+.cn{display:flex;align-items:center;gap:8px;margin-bottom:10px}.cn h3{margin:0;flex:1;text-transform:capitalize}
+@media (max-width:560px){.dc{min-height:70px;padding:2px}.ev{font-size:11px;padding:1px 3px}}
 .sub button{border:1px solid var(--bd);background:var(--sf);color:var(--tx);padding:7px 14px;border-radius:999px;font:700 15px "Source Sans 3",sans-serif;cursor:pointer}
 .sub button.on{background:var(--ac);color:var(--on);border-color:var(--ac)}
 .card{background:var(--sf);border:0;box-shadow:var(--sh);border-radius:14px;padding:14px 16px;margin-bottom:10px}
@@ -64,6 +74,14 @@ const blank=()=>({players:[],matches:[],table:[],codes:[]});
 try{S=JSON.parse(localStorage.getItem("eqj")||"{}")}catch(e){S={}}
 TEAMS.forEach(t=>{S[t]=Object.assign(blank(),S[t]||{})});
 const save=()=>{try{localStorage.setItem("eqj",JSON.stringify(S))}catch(e){}};
+const FFU='https://epreuves.fff.fr';
+const SEED={
+ U14:{fff:FFU+'/competition/engagement/454841-challenge-na-u14/phase/1/18',m:[['2026-12-05','12:00','ST MEDARD EN JALLES',0,2,5,'Challenge NA U14 · J3','/competition/match/79792748-f-c-de-st-medard-en-jalles-pau-f-c']]},
+ U15:{fff:FFU+'/competition/engagement/450870-u15-regional-1/phase/1/2',m:[['2026-12-05','13:00','CHAMBERY RC',1,3,1,'U15 Régional 1 · J10','/competition/match/56241121-pau-f-c-r-c-chambery'],['2026-12-06','10:00','ST LAURENT BILLERE A',0,14,0,'U15 Niveau 2 (Pau FC 2) · J9','/competition/match/79103447-a-st-laurent-billere-pau-f-c']]},
+ U16:{fff:FFU+'/competition/engagement/450868-u16-regional-1/phase/1/2',m:[['2026-12-05','13:00','BASSIN ARCACHON FC',1,5,1,'U16 Régional 1 · J10','/competition/match/56219213-pau-f-c-f-c-bassin-d-arcachon'],['2026-12-12','10:30','SCS FC',1,4,1,'Challenge NA U16 · 1/16es de finale','/competition/match/82025626-pau-f-c-seignosse-capbreton-soustons-f-c']]},
+ U18:{fff:FFU+'/competition/engagement/450644-u18-regional-1/phase/1/2',m:[['2026-12-05','15:30','MERIGNACAIS SA 21',1,2,1,'U18 Régional 1 · J9','/competition/match/56211547-pau-f-c-sp-a-merignacais']]}
+};
+TEAMS.forEach(t=>{const z=SEED[t];if(z&&!S[t].seeded){z.m.forEach(r=>S[t].matches.push({date:r[0],time:r[1],opp:r[2],home:!!r[3],sf:r[4],sa:r[5],comp:r[6],url:FFU+r[7]}));if(!S[t].fff)S[t].fff=z.fff;S[t].seeded=1;save()}});
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=new Date().toISOString().slice(0,10);
 const fd=d=>d?new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"";
@@ -77,7 +95,7 @@ function render(){
 }
 function matchRow(t,m,i,edit){const p=played(m);
  const res=p?(()=>{const a=+m.sf,b=+m.sa;return `<span class="${a>b?"w":a<b?"l":"mu"}">${a>b?"V":a<b?"D":"N"} ${m.sf}-${m.sa}</span>`})():"";
- return `<div class="card m"><span class="d">${fd(m.date)}</span>${m.time?`<span class="t">${E(m.time)}</span>`:""}<span class="o"><b>${E(t)}</b> ${m.home?"reçoit":"se déplace à"} <b>${E(m.opp)}</b>${m.comp?`<div class="mu">${E(m.comp)}</div>`:""}</span>${res}${edit?`<a href="#${t.toLowerCase()}" class="mu" onclick="sub='cal';keep=1">Ouvrir</a>`:""}</div>`}
+ return `<div class="card m"><span class="d">${fd(m.date)}</span>${m.time?`<span class="t">${E(m.time)}</span>`:""}<span class="o"><b>${E(t)}</b> ${m.home?"reçoit":"se déplace à"} <b>${E(m.opp)}</b>${lk(m)}${m.comp?`<div class="mu">${E(m.comp)}</div>`:""}</span>${res}${edit?`<a href="#${t.toLowerCase()}" class="mu" onclick="sub='cal';keep=1">Ouvrir</a>`:""}</div>`}
 function home(){
  const all=[];TEAMS.forEach(t=>S[t].matches.forEach(m=>all.push({t,m})));
  const up=all.filter(x=>!played(x.m)&&x.m.date>=today).sort((a,b)=>(a.m.date+a.m.time).localeCompare(b.m.date+b.m.time));
@@ -112,10 +130,22 @@ function cla(t){
  +R.map((r,k)=>`<tr class="${r.me?"me":""}"><td class="c">${k+1}</td><td>${E(r.club)}</td><td class="c"><b>${r.pts}</b></td><td class="c">${r.j}</td>${f(r.i,"g",r.g)}${f(r.i,"n",r.n)}${f(r.i,"p",r.p)}${f(r.i,"bp",r.bp)}${f(r.i,"bc",r.bc)}<td class="c">${r.df>0?"+":""}${r.df}</td><td><button class="x" aria-label="Supprimer" onclick="del('${t}','table',${r.i})">×</button></td></tr>`).join("")+`</table></div>`:`<p class="empty">Le classement est vide.</p>`)
  +`<div class="add"><input id="kc" placeholder="Nom du club"><label class="mu"><input type="checkbox" id="km"> Mon équipe</label><button class="b" onclick="addK('${t}')">Ajouter le club</button></div>`}
 function addK(t){if(!$("kc").trim())return;S[t].table.push({club:$("kc").trim(),me:document.getElementById("km").checked,g:0,n:0,p:0,bp:0,bc:0});save();render()}
+let cy=new Date().getFullYear(),cmo=new Date().getMonth();
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'],http=u=>/^https?:\/\//.test(u||''),lk=m=>http(m.url)?` <a class='mu' href='${E(m.url)}' target='_blank' rel='noopener'>Voir sur la FFF</a>`:'';
+function mv(d){cmo+=d;if(cmo<0){cmo=11;cy--}if(cmo>11){cmo=0;cy++}render()}
+function mtoday(){const n=new Date();cy=n.getFullYear();cmo=n.getMonth();render()}
+function setF(t){S[t].fff=$('ff').trim();save();render()}
+function monthView(t){const off=(new Date(cy,cmo,1).getDay()+6)%7,n=new Date(cy,cmo+1,0).getDate(),cells=Math.ceil((off+n)/7)*7,p=x=>String(x).padStart(2,'0');
+ let g=['lun.','mar.','mer.','jeu.','ven.','sam.','dim.'].map(d=>`<div class='dh'>${d}</div>`).join('');
+ for(let k=0;k<cells;k++){const dn=k-off+1;if(dn<1||dn>n){g+=`<div class='dc out'></div>`;continue}
+  const ds=`${cy}-${p(cmo+1)}-${p(dn)}`;
+  const ev=S[t].matches.filter(m=>m.date==ds).map(m=>{const c=played(m)?(+m.sf>+m.sa?'ew':+m.sf<+m.sa?'el':'en'):'',tx=`${E(m.time||'')} ${m.home?'vs':'@'} ${E(m.opp)}${played(m)?` ${m.sf}-${m.sa}`:''}`;return http(m.url)?`<a class='ev ${c}' href='${E(m.url)}' target='_blank' rel='noopener'>${tx}</a>`:`<div class='ev ${c}'>${tx}</div>`}).join('');
+  g+=`<div class='dc'><span class='dn ${ds==today?'td':''}'>${dn}</span>${ev}</div>`}
+ return `<div class='cn'><h3>${MOIS[cmo]} ${cy}</h3><button class='pm' aria-label='Mois précédent' onclick='mv(-1)'>‹</button><button class='b' onclick='mtoday()'>Aujourd’hui</button><button class='pm' aria-label='Mois suivant' onclick='mv(1)'>›</button></div><div class='mg'>${g}</div><p class='mu'>vs : à domicile, @ : à l’extérieur. Un match en vert est gagné, en rouge perdu. Un match avec un lien FFF s’ouvre en cliquant dessus.</p><div class='add'><input id='ff' style='flex:1;min-width:220px' placeholder='Lien FFF de l’équipe (calendrier de la compétition)' value='${E(S[t].fff||'')}'><button class='b' onclick="setF('${t}')">Enregistrer le lien</button>${http(S[t].fff)?`<a class='b' style='text-decoration:none' href='${E(S[t].fff)}' target='_blank' rel='noopener'>Ouvrir la FFF</a>`:''}</div>`}
 function cal(t){const M=S[t].matches.map((m,i)=>[m,i]).sort((a,b)=>a[0].date.localeCompare(b[0].date));
- return (M.length?M.map(([m,i])=>`<div class="card m"><span class="d">${fd(m.date)}</span>${m.time?`<span class="t">${E(m.time)}</span>`:""}<span class="o">${m.home?"Domicile":"Extérieur"} contre <b>${E(m.opp)}</b>${m.comp?`<div class="mu">${E(m.comp)}</div>`:""}</span><span><input class="n" type="number" min="0" aria-label="Buts ${t}" value="${m.sf}" onchange="setS('${t}',${i},'sf',this.value)"> - <input class="n" type="number" min="0" aria-label="Buts adverses" value="${m.sa}" onchange="setS('${t}',${i},'sa',this.value)"></span><button class="x" aria-label="Supprimer" onclick="del('${t}','matches',${i})">×</button></div>`).join(""):`<p class="empty">Aucun match. Ajoute les rencontres du calendrier FFF ci-dessous.</p>`)
- +`<div class="add"><input id="md" type="date" aria-label="Date"><input id="mt" type="time" aria-label="Heure"><input id="mo" placeholder="Adversaire"><input id="mc" placeholder="Compétition"><select id="mh"><option value="1">Domicile</option><option value="0">Extérieur</option></select><button class="b" onclick="addM('${t}')">Ajouter le match</button></div>`}
-function addM(t){if(!$("md")||!$("mo").trim())return;S[t].matches.push({date:$("md"),time:$("mt"),opp:$("mo").trim(),comp:$("mc").trim(),home:$("mh")=="1",sf:"",sa:""});save();render()}
+ return monthView(t)+`<h3>Liste des matchs</h3>`+(M.length?M.map(([m,i])=>`<div class="card m"><span class="d">${fd(m.date)}</span>${m.time?`<span class="t">${E(m.time)}</span>`:""}<span class="o">${m.home?"Domicile":"Extérieur"} contre <b>${E(m.opp)}</b>${lk(m)}${m.comp?`<div class="mu">${E(m.comp)}</div>`:""}</span><span><input class="n" type="number" min="0" aria-label="Buts ${t}" value="${m.sf}" onchange="setS('${t}',${i},'sf',this.value)"> - <input class="n" type="number" min="0" aria-label="Buts adverses" value="${m.sa}" onchange="setS('${t}',${i},'sa',this.value)"></span><button class="x" aria-label="Supprimer" onclick="del('${t}','matches',${i})">×</button></div>`).join(""):`<p class="empty">Aucun match. Ajoute les rencontres du calendrier FFF ci-dessous.</p>`)
+ +`<div class="add"><input id="md" type="date" aria-label="Date"><input id="mt" type="time" aria-label="Heure"><input id="mo" placeholder="Adversaire"><input id="mc" placeholder="Compétition"><input id="mu" placeholder="Lien FFF du match (facultatif)"><select id="mh"><option value="1">Domicile</option><option value="0">Extérieur</option></select><button class="b" onclick="addM('${t}')">Ajouter le match</button></div>`}
+function addM(t){if(!$("md")||!$("mo").trim())return;S[t].matches.push({date:$("md"),time:$("mt"),opp:$("mo").trim(),comp:$("mc").trim(),url:$("mu").trim(),home:$("mh")=="1",sf:"",sa:""});save();render()}
 function setS(t,i,f,v){S[t].matches[i][f]=v===""?"":Math.max(0,+v||0);save();render()}
 const CRIT=[["tech","Technique"],["tact","Tactique"],["phy","Physique"],["men","Mental"]];
 function suivi(t){const P=S[t].players;if(!P.length)return `<p class="empty">Ajoute d’abord les joueurs dans l’onglet Effectif.</p>`;
