@@ -96,9 +96,13 @@ main{margin:0 0 0 64px;padding:28px 30px 48px}
 const TEAMS=["U14","U15","U16","U17","U18"],SUBS=[["dashboard","Accueil équipe"],["ent","Entrainement"],["stat","Statistiques"],["suivi","Suivi Joueurs"],["eff","Effectif"],["rec","Matchs enregistrés"],["cla","Classement"]];
 const POS=["Gardien","Défenseur","Milieu","Attaquant"],PHASES=["Organisation offensive","Organisation défensive","Transition offensive","Transition défensive","Coups de pied arrêtés"];
 let S={},sub="dashboard",keep=0;
-const blank=()=>({players:[],matches:[],table:[],codes:[]});
+const blank=()=>({players:[],matches:[],table:[],codes:[],attendanceSessions:[]});
 try{S=JSON.parse(localStorage.getItem("eqj")||"{}")}catch(e){S={}}
 TEAMS.forEach(t=>{S[t]=Object.assign(blank(),S[t]||{})});
+const U18_ROSTER=[['BAOUSSAR WALID',false],['BOYER MATHIS',false],['BRAHIMI GHANEM',false],['CABALLERO NOHAN',false],['CARRAZEDO JYAN',true],['CHERROU YANIS',true],['CILLARD ANTOINE',true],['DEL PIANTA MILAN',false],['BASTARDO GONZALEZ GEORGE',true],['HAMIDI NAHFAL',false],['KABULO NOÉ',true],['LABAT JAIME',false],['MANAUT TITOUAN',false],['OUVRARD ELOUAN',false],['PUCHEU LUKAS',false],['RIEU CHARLIE',true],['SALVADORI GABIN',false],['STRAPAZZON FABIO',false],['SUISSA RUBEN',true]];
+if(!S.U18.rosterSeeded){U18_ROSTER.forEach(([name,u17])=>{if(!S.U18.players.some(p=>p.name.toUpperCase()===name))S.U18.players.push({n:'',name,pos:'',mj:0,b:0,pd:0,ja:0,ro:0,ageGroup:u17?'U17':'U18'});});S.U18.rosterSeeded=true;}
+if(!Array.isArray(S.U18.attendanceSessions))S.U18.attendanceSessions=[];save();
+
 const save=()=>{try{localStorage.setItem("eqj",JSON.stringify(S))}catch(e){}};
 const FFU='https://epreuves.fff.fr';
 const SEED={
@@ -136,7 +140,7 @@ function home(){
 function summary(t){let j=0,v=0,n=0,d=0,bp=0,bc=0;S[t].matches.filter(played).forEach(m=>{const a=+m.sf,b=+m.sa;j++;bp+=a;bc+=b;a>b?v++:a<b?d++:n++});return{j,v,n,d,bp,bc}}
 function team(t){
  if(!SUBS.some(([k])=>k===sub))sub="dashboard";
- return sub==="dashboard"?teamDashboard(t):`<h2>${t} · ${SUBS.find(([k])=>k===sub)?.[1]||""}</h2>`+({ent:cod,eff,stat,cod,cla,suivi,rec}[sub])(t);
+ return sub==="dashboard"?teamDashboard(t):`<h2>${t} · ${SUBS.find(([k])=>k===sub)?.[1]||""}</h2>`+({ent:attendance,eff,stat,cod,cla,suivi,rec}[sub])(t);
 }
 function teamDashboard(t){
  const s=summary(t),up=S[t].matches.filter(m=>!played(m)&&m.date>=today).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))).slice(0,3);
@@ -147,6 +151,16 @@ function teamDashboard(t){
  <div class="grid dash-stats"><div class="card"><div class="big">${S[t].players.length}</div><div class="mu">Joueurs dans l’effectif</div></div><div class="card"><div class="big">${s.j}</div><div class="mu">Matchs joués</div></div><div class="card"><div class="big">${s.v}V · ${s.n}N · ${s.d}D</div><div class="mu">Bilan sportif</div></div><div class="card"><div class="big">${s.bp} - ${s.bc}</div><div class="mu">Buts marqués / encaissés</div></div></div>
  <div class="dash-columns"><section class="card"><h3 class="dash-title">Prochaines échéances</h3>${nextHtml}<h3 class="dash-title">Derniers résultats</h3>${lastHtml}</section><section class="card dash-calendar"><h3 class="dash-title">Calendrier de l’équipe</h3>${monthView(t)}<div class="add"><input id="md" type="date" aria-label="Date"><input id="mt" type="time" aria-label="Heure"><input id="mo" placeholder="Adversaire"><input id="mc" placeholder="Compétition"><input id="mu" placeholder="Lien FFF (facultatif)"><select id="mh"><option value="1">Domicile</option><option value="0">Extérieur</option></select><button class="b" onclick="addM('${t}')">Ajouter le match</button></div></section></div>`;
 }
+function attendance(t){
+ if(t!=="U18")return `<p class="empty">Le suivi des présences sera disponible pour cette équipe prochainement.</p>`;
+ const sessions=S.U18.attendanceSessions||[],u18=S.U18.players.filter(p=>p.ageGroup!=="U17"),u17=S.U18.players.filter(p=>p.ageGroup==="U17");
+ const totals=(p,cat)=>{const a=sessions.filter(x=>x.category===cat),c={present:0,absent:0,excused:0,injured:0};a.forEach(x=>{const v=x.status?.[p.name];if(c[v]!==undefined)c[v]++});return {total:a.length,...c}};
+ const table=(players,cat)=>`<h3>${cat==="U18"?"Joueurs U18":"Joueurs U17 surclassés"}</h3><div class="tw"><table><tr><th>Joueur</th><th class="c">Séances</th><th class="c">Présent</th><th class="c">Absent</th><th class="c">Excusé</th><th class="c">Blessé</th></tr>${players.map(p=>{const c=totals(p,cat);return `<tr><td>${E(p.name)}</td><td class="c">${c.total}</td><td class="c">${c.present}</td><td class="c">${c.absent}</td><td class="c">${c.excused}</td><td class="c">${c.injured}</td></tr>`}).join("")}</table></div>`;
+ return `<p class="mu">Les U17 surclassés apparaissent dans les deux suivis. Les séances U17 et U18 sont comptabilisées séparément.</p><div class="card"><h3>Ajouter une séance</h3><div class="add"><input id="attDate" type="date" value="${today}"><select id="attCat"><option value="U18">Séance U18</option><option value="U17">Séance U17</option></select><button class="b" onclick="addAttendance()">Créer la séance</button></div></div><div class="grid"><div class="card"><div class="big">${sessions.filter(x=>x.category==="U18").length}</div><div class="mu">Séances U18</div></div><div class="card"><div class="big">${sessions.filter(x=>x.category==="U17").length}</div><div class="mu">Séances U17</div></div></div>${table(u18,"U18")}${table(u17,"U17")}<h3>Historique des séances</h3>${sessions.length?sessions.slice().reverse().map(x=>`<div class="card"><div class="m"><b>${fd(x.date)}</b><span class="o">Séance ${x.category}</span><button class="x" onclick="deleteAttendance('${x.id}')">×</button></div><div class="add">${S.U18.players.filter(p=>x.category==="U18"||p.ageGroup==="U17").map(p=>`<label style="min-width:220px;flex:1">${E(p.name)}${p.ageGroup==="U17"?" (U17)":""}<select onchange="setAttendance('${x.id}',${JSON.stringify(p.name)},this.value)"><option value="" ${!x.status?.[p.name]?"selected":""}>À renseigner</option><option value="present" ${x.status?.[p.name]==="present"?"selected":""}>Présent</option><option value="absent" ${x.status?.[p.name]==="absent"?"selected":""}>Absent</option><option value="excused" ${x.status?.[p.name]==="excused"?"selected":""}>Excusé</option><option value="injured" ${x.status?.[p.name]==="injured"?"selected":""}>Blessé</option></select></label>`).join("")}</div></div>`).join(""):`<p class="empty">Aucune séance enregistrée.</p>`}`;
+}
+function addAttendance(){const date=$("attDate"),category=$("attCat");if(!date)return;S.U18.attendanceSessions.push({id:"att-"+Date.now(),date,category,status:{}});save();render()}
+function setAttendance(id,name,status){const x=S.U18.attendanceSessions.find(x=>x.id===id);if(x){x.status=x.status||{};if(status)x.status[name]=status;else delete x.status[name];save();render()}}
+function deleteAttendance(id){S.U18.attendanceSessions=S.U18.attendanceSessions.filter(x=>x.id!==id);save();render()}
 function eff(t){const P=S[t].players;
  return `<div class="tw"><table><tr><th class="c">N°</th><th>Nom</th><th>Poste</th><th></th></tr>`+P.map((p,i)=>`<tr><td class="c">${E(p.n)}</td><td>${E(p.name)}</td><td>${E(p.pos)}</td><td><button class="x" aria-label="Supprimer" onclick="del('${t}','players',${i})">×</button></td></tr>`).join("")+`</table></div>`+(P.length?"":`<p class="empty">Aucun joueur pour l’instant.</p>`)
  +`<div class="add"><input id="pn" class="n" placeholder="N°"><input id="pm" placeholder="Nom du joueur"><select id="pp">${POS.map(x=>`<option>${x}</option>`).join("")}</select><button class="b" onclick="addP('${t}')">Ajouter le joueur</button></div>`}
