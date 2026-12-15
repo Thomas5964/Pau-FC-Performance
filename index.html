@@ -119,7 +119,7 @@ function render(){
  const r=route();
  document.getElementById("nav").innerHTML=`<a href="#accueil" data-tip="Accueil général" class="${r=="home"?"on":""}" onclick="sub='dashboard'"><span class="nav-icon">⌂</span></a>`;
  const picker=document.getElementById("teamPicker"); if(picker) picker.value=r=="home"?"":r;
- document.getElementById("teamNav").innerHTML=r=="home"?"":SUBS.map(([k,l],i)=>`<a href="#${r.toLowerCase()}" data-tip="${l}" class="${sub==k?"on":""}" onclick="sub='${k}';return true"><span class="nav-icon">${["⌂","▦","▥","◎","♙","▣","♜"][i]}</span></a>`).join("");
+ document.getElementById("teamNav").innerHTML=r=="home"?"":SUBS.map(([k,l],i)=>`<a href="#${r.toLowerCase()}" data-tip="${l}" class="${sub==k?"on":""}" onclick="sub='${k}';render();return false"><span class="nav-icon">${["⌂","▦","▥","◎","♙","▣","♜"][i]}</span></a>`).join("");
  document.getElementById("app").innerHTML=r=="home"?home():team(r);
 }
 function matchRow(t,m,i,edit){const p=played(m);
@@ -136,7 +136,7 @@ function home(){
 function summary(t){let j=0,v=0,n=0,d=0,bp=0,bc=0;S[t].matches.filter(played).forEach(m=>{const a=+m.sf,b=+m.sa;j++;bp+=a;bc+=b;a>b?v++:a<b?d++:n++});return{j,v,n,d,bp,bc}}
 function team(t){
  if(!SUBS.some(([k])=>k===sub))sub="dashboard";
- return sub==="dashboard"?teamDashboard(t):`<h2>${t} · ${SUBS.find(([k])=>k===sub)?.[1]||""}</h2>`+({eff,stat,cod,cla,suivi,rec}[sub])(t);
+ return sub==="dashboard"?teamDashboard(t):`<h2>${t} · ${SUBS.find(([k])=>k===sub)?.[1]||""}</h2>`+({ent:cod,eff,stat,cod,cla,suivi,rec}[sub])(t);
 }
 function teamDashboard(t){
  const s=summary(t),up=S[t].matches.filter(m=>!played(m)&&m.date>=today).sort((a,b)=>(a.date+(a.time||"")).localeCompare(b.date+(b.time||""))).slice(0,3);
@@ -193,6 +193,6 @@ function rate(t,i,k,n){const p=S[t].players[i];p.suivi=p.suivi||{};p.suivi[k]=p.
 function note(t,k,i,v){const o=S[t][k][i];if(k=="players"){o.suivi=o.suivi||{};o.suivi.note=v}else o.note=v;save()}
 function rec(t){const M=S[t].matches.map((m,i)=>[m,i]).filter(([m])=>played(m)).sort((a,b)=>b[0].date.localeCompare(a[0].date));
  return M.length?M.map(([m,i])=>matchRow(t,m,0,false)+`<textarea style="margin:-4px 0 14px" placeholder="Bilan du match : points forts, points à travailler" onchange="note('${t}','matches',${i},this.value)">${E(m.note||"")}</textarea>`).join(""):`<p class="empty">Aucun match enregistré. Saisis le score d’une rencontre dans Calendrier : elle apparaît ici avec un espace pour son bilan.</p>`}
-window.addEventListener("hashchange",()=>{if(!keep)sub="eff";keep=0;render()});
+window.addEventListener("hashchange",()=>{keep=0;render()});
 render();
 </script></body></html>
