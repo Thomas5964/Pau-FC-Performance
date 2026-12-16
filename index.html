@@ -126,6 +126,33 @@ const SEED={
  U18:{fff:FFU+'/competition/engagement/450644-u18-regional-1/phase/1/2',m:[['2026-12-05','15:30','MERIGNACAIS SA 21',1,2,1,'U18 Régional 1 · J9','/competition/match/56211547-pau-f-c-sp-a-merignacais']]}
 };
 TEAMS.forEach(t=>{const z=SEED[t];if(z&&!S[t].seeded){z.m.forEach(r=>S[t].matches.push({date:r[0],time:r[1],opp:r[2],home:!!r[3],sf:r[4],sa:r[5],comp:r[6],url:FFU+r[7]}));if(!S[t].fff)S[t].fff=z.fff;S[t].seeded=1;save()}});
+// Matchs U18 Régional 1 (poule B) + Coupe Gambardella : [date, heure, adversaire, domicile(1/0), buts Pau, buts adverse, compétition]
+const U18_MATCHES=[
+['2026-09-05','','BAYONNE CROISES',1,8,1,'U18 Régional 1 · J1'],
+['2026-09-12','','CAUDERAN AGJA',0,5,1,'U18 Régional 1 · J2'],
+['2026-09-26','','FCE MERIGNAC ARLAC',1,3,2,'U18 Régional 1 · J3'],
+['2026-10-03','','MARSAN US',0,12,0,'Coupe Gambardella Crédit Agricole'],
+['2026-10-10','','STADE BORDELAIS',0,5,0,'U18 Régional 1 · J4'],
+['2026-10-17','','BAYONNE AVIRON',1,0,3,'Coupe Gambardella Crédit Agricole'],
+['2026-11-07','15:00','MAULEONAIS SA',1,10,0,'U18 Régional 1 · J5'],
+['2026-11-14','','BAYONNE AVIRON',0,3,2,'U18 Régional 1 · J6'],
+['2026-11-21','','LEOGNAN USC',1,4,0,'U18 Régional 1 · J7'],
+['2026-11-28','','MARMANDE 47 FC',0,3,0,'U18 Régional 1 · J8 (forfait adverse)'],
+['2027-01-09','15:00','VILLENAVE JEUNESSE 21',1,'','','U18 Régional 1 · J10'],
+['2027-01-16','15:00','AMBARESIENNE ES',0,'','','U18 Régional 1 · J11'],
+['2027-01-23','15:00','CAUDERAN AGJA',1,'','','U18 Régional 1 · J12'],
+['2027-01-30','15:00','FCE MERIGNAC ARLAC',0,'','','U18 Régional 1 · J13'],
+['2027-02-06','15:00','STADE BORDELAIS',1,'','','U18 Régional 1 · J14'],
+['2027-03-06','15:30','MAULEONAIS SA',0,'','','U18 Régional 1 · J15'],
+['2027-03-13','15:00','BAYONNE AVIRON',1,'','','U18 Régional 1 · J16'],
+['2027-03-20','15:00','LEOGNAN USC',0,'','','U18 Régional 1 · J17'],
+['2027-04-03','',  'MARMANDE 47 FC',1,3,0,'U18 Régional 1 · J18 (forfait adverse)'],
+['2027-05-01','15:00','VILLENAVE JEUNESSE 21',0,'','','U18 Régional 1 · J19'],
+['2027-05-08','15:00','MERIGNACAIS SA 21',0,'','','U18 Régional 1 · J20'],
+['2027-05-22','15:00','AMBARESIENNE ES',1,'','','U18 Régional 1 · J21'],
+['2027-05-29','15:00','BAYONNE CROISES',0,'','','U18 Régional 1 · J22']
+];
+if(!S.U18.seed2){U18_MATCHES.forEach(r=>{if(S.U18.matches.some(m=>m.date===r[0]))return;S.U18.matches.push({date:r[0],time:r[1],opp:r[2],home:!!r[3],sf:r[4],sa:r[5],comp:r[6],url:''})});S.U18.seed2=1;save()}
 const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today=new Date().toISOString().slice(0,10);
 const fd=d=>d?new Date(d+"T12:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"}):"";
@@ -398,10 +425,21 @@ function suiviSetView(v){suiviView=v;suiviPlayer='';render()}
 function suiviOpenPlayer(n){suiviPlayer=n;suiviView='players';render()}
 function rate(t,i,k,n){const p=S[t].players[i];p.suivi=p.suivi||{};p.suivi[k]=p.suivi[k]===n?0:n;save();render()}
 function note(t,k,i,v){const o=S[t][k][i];if(k=="players"){o.suivi=o.suivi||{};o.suivi.note=v}else o.note=v;save()}
+function recAddForm(t){
+ return `<div class="card"><h3 style="margin-top:0">Ajouter un match hors FFF</h3><p class="mu">Pour les matchs amicaux, coupes, tournois ou toute rencontre absente du calendrier FFF. Laisse le score vide si le match n’est pas encore joué : il apparaîtra dans le calendrier et sera ajouté ici dès que tu saisis le score.</p><div class="add"><select id="rmType" aria-label="Type de match"><option>Match amical</option><option>Coupe</option><option>Tournoi</option><option>Autre</option></select><input id="rmComp" placeholder="Précision (ex. Gambardella, 1/16e)" aria-label="Précision"><input id="rmDate" type="date" aria-label="Date"><input id="rmTime" type="time" aria-label="Heure"><input id="rmOpp" placeholder="Adversaire" aria-label="Adversaire"><select id="rmHome" aria-label="Lieu"><option value="1">Domicile</option><option value="0">Extérieur</option></select><input id="rmSf" class="n" type="number" min="0" inputmode="numeric" placeholder="${E(t)}" aria-label="Buts ${E(t)}"><input id="rmSa" class="n" type="number" min="0" inputmode="numeric" placeholder="Adv." aria-label="Buts adverses"><button class="b" onclick="addRecMatch('${t}')">Ajouter le match</button></div></div>`}
+function addRecMatch(t){
+ const date=$('rmDate'),opp=$('rmOpp').trim();
+ if(!date||!opp){alert('Renseigne au moins la date et l’adversaire.');return}
+ let sf=$('rmSf'),sa=$('rmSa');
+ if(sf===''||sa===''){sf='';sa=''}else{sf=Math.max(0,+sf||0);sa=Math.max(0,+sa||0)}
+ const detail=$('rmComp').trim(),type=$('rmType');
+ S[t].matches.push({date,time:$('rmTime'),opp:opp.toUpperCase(),home:$('rmHome')==='1',sf,sa,comp:detail?type+' · '+detail:type,url:'',manual:true});
+ save();render()}
 function rec(t){
  if(openedMatch!==null){const m=S[t].matches[openedMatch];if(!m){openedMatch=null;return rec(t)}return matchDetail(t,m,openedMatch)}
  const M=S[t].matches.map((m,i)=>[m,i]).filter(([m])=>played(m)).sort((a,b)=>b[0].date.localeCompare(a[0].date));
- return M.length?`<p class="mu">Sélectionne une rencontre pour ouvrir sa fiche et importer ses rapports statistiques.</p>`+M.map(([m,i])=>`<div class="card m"><span class="d">${fd(m.date)}</span><span class="o"><b>${E(t)}</b> ${m.home?'reçoit':'se déplace à'} <b>${E(m.opp)}</b><div class="mu">${E(m.comp||'')}</div></span><b>${E(m.sf)} – ${E(m.sa)}</b><button class="b" onclick="openMatch(${i})">Ouvrir la fiche</button></div>`).join(""):`<p class="empty">Aucun match enregistré. Saisis le score d’une rencontre dans Calendrier : elle apparaîtra ici.</p>`}
+ const list=M.length?`<p class="mu">Sélectionne une rencontre pour ouvrir sa fiche et importer ses rapports statistiques.</p>`+M.map(([m,i])=>`<div class="card m"><span class="d">${fd(m.date)}</span><span class="o"><b>${E(t)}</b> ${m.home?'reçoit':'se déplace à'} <b>${E(m.opp)}</b><div class="mu">${E(m.comp||'')}</div></span><b>${E(m.sf)} – ${E(m.sa)}</b><button class="b" onclick="openMatch(${i})">Ouvrir la fiche</button>${m.manual?`<button class="x" aria-label="Supprimer ce match" onclick="if(confirm('Supprimer ce match ?'))del('${t}','matches',${i})">×</button>`:''}</div>`).join(""):`<p class="empty">Aucun match enregistré. Saisis le score d’une rencontre dans Calendrier, ou ajoute un match ci-dessous.</p>`;
+ return recAddForm(t)+list}
 function openMatch(i){openedMatch=i;matchTab="composition";render()}
 function closeMatch(){openedMatch=null;render()}
 function matchDetail(t,m,i){
@@ -415,7 +453,7 @@ function matchDetail(t,m,i){
   content=`<div class="card"><h3 style="margin-top:0">Importer un rapport PDF</h3><p class="mu">Importe les rapports comparatifs ou d’analyse de la cellule performance. Le texte est extrait automatiquement et le PDF original reste consultable.</p><div class="add"><select id="reportType"><option value="comparatif">Rapport comparatif (xG, tirs, possession, zones…)</option><option value="analyse">Rapport d’analyse (possession, sorties de balle, récupérations, finition, CPA…)</option><option value="autre">Autre format</option></select><input id="reportPdf" type="file" accept="application/pdf,.pdf"><button class="b" onclick="importMatchPdf('${t}',${i})">Importer le PDF</button></div><p id="pdfStatus" class="mu" aria-live="polite"></p></div>${cards}`;
  } else if(matchTab==='buts'){content=matchGoals(t,m,i);
   } else if(matchTab==='veo'){
-  content=`<div class="card"><h3 style="margin-top:0">Vidéo du match</h3><p class="mu">Ajoute le lien VEO de cette rencontre. Cet onglet peut rester vide si le match n’a pas été filmé.</p><div class="add"><input id="veoUrl" style="flex:1" placeholder="https://app.veo.co/..." value="${E(m.veoUrl||'')}"><button class="b" onclick="saveVeo('${t}',${i})">Enregistrer le lien</button>${http(m.veoUrl)?`<a class="b" href="${E(m.veoUrl)}" target="_blank" rel="noopener">Ouvrir la vidéo</a>`:''}</div></div>`;
+  content=`<div class="card"><h3 style="margin-top:0">Vidéo du match</h3><p class="mu">Ajoute le lien VEO de cette rencontre. Cet onglet peut rester vide si le match n’a pas été filmé.</p><div class="add"><input id="veoUrl" style="flex:1" placeholder="https://app.veo.co/..." value="${E(m.veoUrl||'')}"><button class="b" onclick="saveVeo('${t}',${i})">Enregistrer le lien</button>${http(m.veoUrl)?`<a class="b" href="${E(m.veoUrl)}" target="_blank" rel="noopener">Ouvrir la vidéo</a>`:''}</div>${http(m.veoUrl)?`<div style="position:relative;width:100%;aspect-ratio:16/9;margin-top:14px;background:#000;border-radius:10px;overflow:hidden"><iframe src="${E(veoEmbed(m.veoUrl))}" title="Vidéo du match" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="fullscreen; autoplay; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div><p class="mu">Si la zone reste noire ou vide, la plateforme refuse l’affichage dans un autre site : utilise alors « Ouvrir la vidéo ». Tu peux aussi coller ici le code d’intégration (iframe) fourni par la plateforme.</p>`:''}</div>`;
  } else content=matchBilan(t,m,i);
  return `<button class="b" onclick="closeMatch()">← Retour aux matchs</button><div class="card" style="margin-top:12px"><p class="mu">${E(m.comp||'Match')}</p><h2 style="margin:4px 0">${E(t)} · ${E(m.opp)}</h2><div class="mu">${fd(m.date)} · ${m.home?'Domicile':'Extérieur'}</div><h2 style="font-size:36px;margin-top:8px">${E(m.sf)} – ${E(m.sa)}</h2></div>${tabNav}${content}`
 }
@@ -460,7 +498,14 @@ function assignPlayer(t,i,k,name){const L=lineupData(S[t].matches[i]);if(!name)r
 function dropToBench(e,t,i){e.preventDefault();const name=e.dataTransfer.getData('text/plain');if(!name)return;const L=lineupData(S[t].matches[i]);if(!L.called.includes(name))L.called.push(name);Object.keys(L.starters).forEach(k=>{if(L.starters[k]===name)delete L.starters[k]});if(!L.bench.includes(name))L.bench.push(name);save();render()}
 function addBench(t,i){const name=document.getElementById('benchSelect')?.value;if(!name)return;const L=lineupData(S[t].matches[i]);if(!L.called.includes(name))return;Object.keys(L.starters).forEach(k=>{if(L.starters[k]===name)delete L.starters[k]});if(!L.bench.includes(name))L.bench.push(name);save();render()}
 function moveSelectedToBench(t,i){const name=document.getElementById('selectedPlayer')?.value;if(!name)return;const L=lineupData(S[t].matches[i]);Object.keys(L.starters).forEach(k=>{if(L.starters[k]===name)delete L.starters[k]});if(!L.bench.includes(name))L.bench.push(name);save();render()}
-function saveVeo(t,i){const v=document.getElementById('veoUrl').value.trim();S[t].matches[i].veoUrl=v;save();render()}
+function veoEmbed(u){
+ try{const x=new URL(u),h=x.hostname.replace(/^www\./,'');
+  if(h==='youtu.be')return 'https://www.youtube.com/embed/'+x.pathname.slice(1);
+  if(h.endsWith('youtube.com')&&x.pathname==='/watch'&&x.searchParams.get('v'))return 'https://www.youtube.com/embed/'+x.searchParams.get('v');
+  if(h==='vimeo.com'&&/^\/\d+/.test(x.pathname))return 'https://player.vimeo.com/video/'+x.pathname.split('/')[1];
+ }catch(e){}
+ return u}
+function saveVeo(t,i){let v=document.getElementById('veoUrl').value.trim();const f=v.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);if(f)v=f[1];S[t].matches[i].veoUrl=v;save();render()}
 
 function updateReportText(t,i,j,v){S[t].matches[i].reports[j].text=v;save()}
 function deleteReport(t,i,j){if(!confirm('Supprimer ce rapport PDF ?'))return;const r=S[t].matches[i].reports.splice(j,1)[0];deletePdfBlob(r.id);save();render()}
