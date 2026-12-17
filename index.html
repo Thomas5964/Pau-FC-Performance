@@ -733,11 +733,48 @@ async function loadPlayerAccounts(t){const box=document.getElementById('playerAc
  return `<tr><td><b>${E(p.name)}</b><div class="mu">${E(r.username||'Identifiant à générer')}</div></td><td><span class="account-state ${has&&active?'ok':'off'}">${state}</span></td><td>${r.must_change_password?'Mot de passe provisoire à changer':has?'Mot de passe personnel':'—'}</td><td><div class="account-actions">${actions}</div></td></tr>`}).join('');
  box.innerHTML=`<div class="tw"><table style="min-width:650px"><thead><tr><th>Joueur / identifiant</th><th>État</th><th>Mot de passe</th><th>Actions</th></tr></thead><tbody>${rows||'<tr><td colspan="4">Aucun joueur dans cette équipe.</td></tr>'}</tbody></table></div><p class="mu" style="margin-top:8px">${data.length} fiche(s) joueur(s) trouvée(s) dans Supabase.</p>`;
 }
-async function managePlayerAccount(team,playerId,action){if(!sb||!cUser){toast('Connexion éducateur requise.','err');return}const labels={create:'Créer le compte',reset_password:'Réinitialiser le mot de passe',disable:'Désactiver le compte',enable:'Réactiver le compte'};if(!confirm(labels[action]+' pour ce joueur ?'))return;
- const btns=[...document.querySelectorAll('#playerAccounts_'+team+' button')];btns.forEach(b=>b.disabled=true);const {data,error}=await sb.functions.invoke('player-account',{body:{action,player_id:playerId}});btns.forEach(b=>b.disabled=false);
- if(error){console.error('player-account',error);toast('Opération impossible : '+error.message,'err',9000);return}if(data?.error){toast('Opération impossible : '+data.error,'err',9000);return}
- if(action==='create'||action==='reset_password'){const username=data.username||'—',password=data.temporary_password||'—';alert('Identifiant joueur : '+username+'\nMot de passe provisoire : '+password+'\n\nCommunique ces identifiants au joueur de manière privée. Le mot de passe ne sera plus affiché ensuite.');}
- toast(action==='create'?'Compte joueur créé.':action==='reset_password'?'Mot de passe réinitialisé.':action==='disable'?'Compte désactivé.':'Compte réactivé.','ok');await loadPlayerAccounts(team);
+async function managePlayerAccount(team,playerId,action){
+ if(!sb||!cUser){toast('Connexion éducateur requise.','err');return}
+ const labels={create:'Créer le compte',reset_password:'Réinitialiser le mot de passe',disable:'Désactiver le compte',enable:'Réactiver le compte'};
+ if(!confirm(labels[action]+' pour ce joueur ?'))return;
+
+ const btns=[...document.querySelectorAll('#playerAccounts_'+team+' button')];
+ btns.forEach(b=>b.disabled=true);
+
+ try{
+  const {data,error}=await sb.functions.invoke('player-account',{body:{action,player_id:playerId}});
+  if(error){
+   console.error('player-account — erreur complète :',error);
+   let detail=error.message||'Erreur inconnue';
+   // Le corps JSON renvoyé par l'Edge Function est souvent dans error.context.
+   if(error.context && typeof error.context.clone==='function'){
+    try{
+     const payload=await error.context.clone().json();
+     detail=payload.error||payload.message||payload.msg||detail;
+    }catch(parseError){
+     console.warn('Impossible de lire le détail de la réponse Edge Function :',parseError);
+    }
+   }
+   toast('Échec '+labels[action].toLowerCase()+' : '+detail,'err',12000);
+   return;
+  }
+  if(data?.error){
+   console.error('player-account — erreur serveur :',data.error);
+   toast('Échec '+labels[action].toLowerCase()+' : '+data.error,'err',12000);
+   return;
+  }
+  if(action==='create'||action==='reset_password'){
+   const username=data.username||'—',password=data.temporary_password||'—';
+   alert('Identifiant joueur : '+username+'\nMot de passe provisoire : '+password+'\n\nCommunique ces identifiants au joueur de manière privée. Le mot de passe ne sera plus affiché ensuite.');
+  }
+  toast(action==='create'?'Compte joueur créé.':action==='reset_password'?'Mot de passe réinitialisé.':action==='disable'?'Compte désactivé.':'Compte réactivé.','ok');
+  await loadPlayerAccounts(team);
+ }catch(err){
+  console.error('player-account — exception inattendue :',err);
+  toast('Erreur lors de l’appel à player-account : '+(err?.message||String(err)),'err',12000);
+ }finally{
+  btns.forEach(b=>b.disabled=false);
+ }
 }
 function addP(t){if(!$("pm").trim())return;S[t].players.push({n:$("pn"),name:$("pm").trim(),pos:$("pp"),mj:0,b:0,pd:0,ja:0,ro:0});save();render()}
 function del(t,k,i){S[t][k].splice(i,1);save();render()}
