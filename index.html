@@ -222,15 +222,20 @@ async function cloudPush(){cTimer=null;for(const t of cAllowed){const j=JSON.str
  else{const{data,error}=await sb.from('team_data').update({data:S[t],version:cVer[t]+1,updated_by:cUser.id}).eq('team',t).eq('version',cVer[t]).select('version');if(error)throw error;
   if(!data.length){cStatus('err');toast(t+' a été modifié ailleurs. Rechargez la page pour récupérer la dernière version.','err',0);continue}cVer[t]=data[0].version}
  cLast[t]=j;cStatus('ok')}catch(e){cStatus('err');toast('Synchronisation impossible pour '+t+'. Vos modifications restent à l’écran, elles seront renvoyées à la prochaine modification.','err',0)}}}
+async function cloudEmail(id){id=id.trim();if(id.includes('@'))return id;const{data,error}=await sb.rpc('email_for_username',{u:id});if(error)throw error;return data||null}
 function cloudGate(msg){let o=document.getElementById('gate');if(!o){o=document.createElement('div');o.id='gate';
- const lg=document.querySelector('.crest');o.innerHTML='<form class="box">'+(lg&&lg.src?'<div class="gate-logo"><img alt="Logo Pau FC" src="'+lg.src+'"></div>':'')+'<h2>PAU FC · PERFORMANCE</h2><p>Connexion coach</p><label for="gm">Adresse e-mail</label><input id="gm" type="email" autocomplete="username" required><label for="gp">Mot de passe</label><input id="gp" type="password" autocomplete="current-password" required><p class="er" role="alert"></p><button class="b go" type="submit">Se connecter</button><button type="button" id="gf" class="bk-btn" style="margin-top:10px;width:100%">Mot de passe oublié ?</button></form>';
+ const lg=document.querySelector('.crest');o.innerHTML='<form class="box">'+(lg&&lg.src?'<div class="gate-logo"><img alt="Logo Pau FC" src="'+lg.src+'"></div>':'')+'<h2>PAU FC · PERFORMANCE</h2><p>Connexion coach</p><label for="gm">Identifiant ou adresse e-mail</label><input id="gm" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required><label for="gp">Mot de passe</label><input id="gp" type="password" autocomplete="current-password" required><p class="er" role="alert"></p><button class="b go" type="submit">Se connecter</button><button type="button" id="gf" class="bk-btn" style="margin-top:10px;width:100%">Mot de passe oublié ?</button></form>';
  o.querySelector('form').onsubmit=async e=>{e.preventDefault();const er=o.querySelector('.er');er.textContent='';if(!sb){er.textContent='Service indisponible, réessayez dans un instant.';return}
-  const{data,error}=await sb.auth.signInWithPassword({email:o.querySelector('#gm').value.trim(),password:o.querySelector('#gp').value});
+  let em;try{em=await cloudEmail(o.querySelector('#gm').value)}catch(x){console.error(x);er.textContent='Connexion par identifiant impossible : '+x.message;return}
+  if(!em){er.textContent='Identifiant ou mot de passe incorrect.';return}
+  const{data,error}=await sb.auth.signInWithPassword({email:em,password:o.querySelector('#gp').value});
   if(error){console.error('Connexion',error);er.textContent=/invalid login/i.test(error.message)?'Adresse e-mail ou mot de passe incorrect.':/not confirmed/i.test(error.message)?'Adresse e-mail non confirmée : cliquez sur le lien reçu par e-mail.':'Connexion impossible : '+error.message;return}cUser=data.user;o.querySelector('#gp').value='';await cloudLoad()};
- o.querySelector('#gf').onclick=async()=>{const er=o.querySelector('.er'),m=o.querySelector('#gm').value.trim();if(!m){er.textContent='Saisissez d’abord votre adresse e-mail.';return}if(!sb){er.textContent='Service indisponible, réessayez dans un instant.';return}
-  const{error}=await sb.auth.resetPasswordForEmail(m,{redirectTo:location.href.split('#')[0].split('?')[0]});er.textContent=error?'Envoi impossible : '+error.message:'Si ce compte existe, un e-mail de réinitialisation vient d’être envoyé.'};document.body.appendChild(o)}
+ o.querySelector('#gf').onclick=async()=>{const er=o.querySelector('.er'),m=o.querySelector('#gm').value.trim();if(!m){er.textContent='Saisissez d’abord votre identifiant ou votre adresse e-mail.';return}if(!sb){er.textContent='Service indisponible, réessayez dans un instant.';return}
+  let em2;try{em2=await cloudEmail(m)}catch(x){er.textContent='Envoi impossible : '+x.message;return}
+  if(!em2){er.textContent='Si ce compte existe, un e-mail de réinitialisation vient d’être envoyé.';return}
+  const{error}=await sb.auth.resetPasswordForEmail(em2,{redirectTo:location.href.split('#')[0].split('?')[0]});er.textContent=error?'Envoi impossible : '+error.message:'Si ce compte existe, un e-mail de réinitialisation vient d’être envoyé.'};document.body.appendChild(o)}
  o.style.display='grid';if(msg)o.querySelector('.er').textContent=msg}
-async function cloudLoad(){const[a,b,c]=await Promise.all([sb.from('team_data').select('team,data,version'),sb.from('coach_teams').select('team'),sb.from('profiles').select('role').eq('id',cUser.id).maybeSingle()]);
+async function cloudLoad(){const[a,b,c]=await Promise.all([sb.from('team_data').select('team,data,version'),sb.from('coach_teams').select('team'),sb.from('profiles').select('role,full_name').eq('id',cUser.id).maybeSingle()]);
  if(a.error||b.error||c.error){const ce=a.error||b.error||c.error;console.error('Chargement',ce);cloudGate('Chargement impossible : '+ce.message);return}
  cAllowed=(c.data&&c.data.role==='admin')?[...ALL_TEAMS]:b.data.map(r=>r.team).filter(t=>ALL_TEAMS.includes(t));
  TEAMS.splice(0,TEAMS.length,...ALL_TEAMS.filter(t=>cAllowed.includes(t)));
@@ -241,7 +246,7 @@ async function cloudLoad(){const[a,b,c]=await Promise.all([sb.from('team_data').
   else if(cAllowed.includes(t)){const loc=S[t]&&(S[t].players.length||S[t].matches.length||S[t].events.length);
    if(loc&&await askConfirm('Importer les données enregistrées sur cet appareil pour '+t+' vers votre compte en ligne ?','Importer','Ignorer')){cLast[t]=''}else{S[t]=blank();cLast[t]=JSON.stringify(S[t])}}
   else S[t]=blank()}
- const tag=document.querySelector('.coach-tag');if(tag){tag.textContent=cUser.email.split('@')[0]+' ';const x=document.createElement('button');x.className='bk-btn';x.textContent='Déconnexion';x.onclick=()=>sb.auth.signOut();tag.append(x)}
+ const tag=document.querySelector('.coach-tag');if(tag){const pn=((c.data&&c.data.full_name)||'').trim().split(/\s+/).filter(Boolean),fn=pn.length>1?pn.slice(1).join(' '):(pn[0]||'');tag.textContent=(fn||cUser.email.split('@')[0])+' ';const x=document.createElement('button');x.className='bk-btn';x.textContent='Déconnexion';x.onclick=()=>sb.auth.signOut();tag.append(x)}
  document.getElementById('gate').style.display='none';cStatus('ok');render();
  if(!TEAMS.length)toast('Aucune équipe ne vous est attribuée. Contactez l’administrateur du club.','err',0);cloudQueue()}
 function cloudNewPwd(){cloudGate('');const o=document.getElementById('gate');
